@@ -86,6 +86,41 @@ font-size:0.82rem; color:#88b0cc; text-align:center;
 line-height:1.6; margin-bottom:28px; max-width:320px;
 }
 
+/* INSTRUCTIONS */
+#instructionsScreen { background:#060d1a; justify-content:flex-start; }
+.instr-stage-label {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.6rem; color:#00cfff; letter-spacing:3px;
+text-transform:uppercase; margin-bottom:6px; text-align:center; width:100%;
+}
+.instr-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:1.3rem; font-weight:900; color:#ffffff;
+text-align:center; margin-bottom:18px; line-height:1.2;
+}
+.instr-card {
+width:100%; background:#0d2035;
+border:1px solid #1a3a55; border-radius:14px;
+padding:16px; margin-bottom:12px;
+}
+.instr-card-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.65rem; color:#ff8c00; letter-spacing:2px;
+text-transform:uppercase; margin-bottom:10px;
+}
+.instr-row {
+display:flex; align-items:flex-start; gap:10px;
+margin-bottom:9px; font-size:0.86rem; color:#d0eaff; line-height:1.5;
+}
+.instr-row:last-child { margin-bottom:0; }
+.instr-icon { font-size:1.2rem; flex-shrink:0; margin-top:1px; }
+.instr-objective {
+width:100%; background:rgba(57,255,20,0.07);
+border:1px solid rgba(57,255,20,0.25); border-radius:10px;
+padding:12px 14px; margin-bottom:16px;
+font-size:0.88rem; color:#39ff14; line-height:1.5; text-align:center;
+}
+
 /* READER */
 #readerScreen { background:#060d1a; }
 .reader-header {
@@ -430,16 +465,36 @@ pointer-events:none;
   </div>
 </div>
 
+<!-- INSTRUCTIONS (shown before each stage gameplay) -->
+
+<div id="instructionsScreen" class="screen hidden">
+  <div class="instr-stage-label" id="instrStageLabel">STAGE 1</div>
+  <div class="instr-title" id="instrTitle">The Outer Wall</div>
+  <div class="instr-objective" id="instrObjective">🎯 Find the wound in the skin and get inside the body!</div>
+  <div class="instr-card">
+    <div class="instr-card-title">⚙️ HOW TO PLAY</div>
+    <div class="instr-row"><span class="instr-icon">🕹️</span><span>Use the <strong style="color:#00cfff">joystick</strong> at the bottom to move your germ</span></div>
+    <div class="instr-row" id="instrActionRow"><span class="instr-icon">⚡</span><span id="instrActionText">Tap the <strong style="color:#39ff14">action button</strong> for a special power</span></div>
+    <div class="instr-row"><span class="instr-icon">⏱️</span><span id="instrTimerText">Beat the clock before time runs out!</span></div>
+  </div>
+  <div class="instr-card" id="instrHazardsCard">
+    <div class="instr-card-title">☠️ WATCH OUT FOR</div>
+    <div id="instrHazards"></div>
+  </div>
+  <button class="btn-primary" onclick="startStageFromInstructions()">PLAY STAGE →</button>
+  <button class="btn-secondary" onclick="showReader(currentQuizStage)">📖 Read About This Stage First</button>
+</div>
+
 <!-- READER -->
 
 <div id="readerScreen" class="screen hidden">
   <div class="reader-header">
-    <div class="reader-stage-label" id="readerStageLabel">STAGE 1 · READ BEFORE YOU PLAY</div>
+    <div class="reader-stage-label" id="readerStageLabel">STAGE 1 · THE SCIENCE</div>
     <div class="reader-title" id="readerTitle">The Outer Wall</div>
   </div>
   <div class="reader-body" id="readerBody">Loading...</div>
-  <button class="btn-primary" id="readerQuizBtn" onclick="showQuiz()">I'M READY — TAKE THE QUIZ →</button>
-  <button class="btn-secondary" onclick="skipToGame()">SKIP READING — PLAY STAGE</button>
+  <button class="btn-primary" id="readerQuizBtn" onclick="showQuiz()">TAKE THE QUIZ →</button>
+  <button class="btn-secondary" onclick="showInstructions(currentQuizStage)">🎮 Play Stage Again First</button>
 </div>
 
 <!-- QUIZ -->
@@ -470,7 +525,7 @@ pointer-events:none;
   <div class="result-icon" id="resultIcon">✅</div>
   <div class="result-title" id="resultTitle">Stage Complete!</div>
   <div class="result-msg" id="resultMsg"></div>
-  <button class="btn-primary" id="resultNextBtn" onclick="proceedToGameplay()">PLAY THE STAGE →</button>
+  <button class="btn-primary" id="resultNextBtn" onclick="advanceToNextStage()">NEXT STAGE →</button>
   <button class="btn-secondary" onclick="retryQuiz()">↩ Retake Quiz</button>
 </div>
 
@@ -692,11 +747,12 @@ let joy = { active:false, id:null, sx:0, sy:0, dx:0, dy:0 };
 
 // ── SCREENS ────────────────────────────────────────────────
 const screens = {
-  intro:   document.getElementById('introScreen'),
-  reader:  document.getElementById('readerScreen'),
-  quiz:    document.getElementById('quizScreen'),
-  result:  document.getElementById('resultScreen'),
-  win:     document.getElementById('winScreen'),
+  intro:        document.getElementById('introScreen'),
+  instructions: document.getElementById('instructionsScreen'),
+  reader:       document.getElementById('readerScreen'),
+  quiz:         document.getElementById('quizScreen'),
+  result:       document.getElementById('resultScreen'),
+  win:          document.getElementById('winScreen'),
 };
 
 function showScreen(name) {
@@ -739,16 +795,103 @@ function restartGame() {
 }
 
 // ── STAGE FLOW ──────────────────────────────────────────────
+
+// Per-stage instructions content
+const STAGE_INSTRUCTIONS = [
+  {
+    objective: '🎯 Find the wound in the skin — reach the glowing red gap at the top!',
+    actionRow: false,
+    timer: 'You have 35 seconds before the body flushes you out.',
+    hazards: [
+      { icon:'🟢', text:'<strong style="color:#4aaa30">Mucus blobs</strong> — slow you down if you touch them' },
+      { icon:'〰️', text:'<strong style="color:#3a8a6a">Cilia</strong> — sweeping hairs that knock you sideways' },
+      { icon:'💛', text:'<strong style="color:#ffcc00">Lysozyme blasts</strong> — enzyme bursts that destroy you on contact' },
+    ]
+  },
+  {
+    objective: '🎯 Reach the glowing target cell without being eaten!',
+    actionRow: false,
+    timer: 'You have 45 seconds.',
+    hazards: [
+      { icon:'⚪', text:'<strong style="color:#ddeeff">White blood cells (neutrophils)</strong> — they chase you and will eat you on contact (phagocytosis)' },
+    ]
+  },
+  {
+    objective: '🎯 Fill the replication bar to 100% before the macrophage catches you!',
+    actionBacteria: '🦠 Tap ⚡ to divide your bacteria and fill the meter',
+    actionVirus: '🧬 Move into RNA strands to collect them and build new viruses',
+    timer: 'You have 40 seconds.',
+    hazards: [
+      { icon:'🔴', text:'<strong style="color:#ff8080">Macrophage</strong> — a large immune cell patrolling inside the cell. One touch = game over.' },
+    ]
+  },
+  {
+    objective: '🎯 Reduce viral load to 0% — YOU are the immune system now!',
+    actionRow: true,
+    actionText: 'Tap ⚡ to fire a Helper T Cell burst — 12 antibodies in all directions + −10% viral load (3 sec cooldown)',
+    timer: 'No time limit — but infected cells burst and raise the viral load if you ignore them!',
+    hazards: [
+      { icon:'🔴', text:'<strong style="color:#ff3060">Infected cells</strong> — tap them to destroy (3 hits each). They burst after ~8 seconds, raising viral load.' },
+      { icon:'🔵', text:'<strong style="color:#6060ff">Free pathogens</strong> — tap them directly or hit with antibodies to eliminate them.' },
+    ]
+  }
+];
+
 function beginStage(n) {
   currentStage = n;
   currentQuizStage = n - 1;
-  showReader(n - 1);
+  showInstructions(n - 1);
+}
+
+function showInstructions(idx) {
+  const s = STAGES[idx];
+  const instr = STAGE_INSTRUCTIONS[idx];
+  document.getElementById('instrStageLabel').textContent = `STAGE ${s.num} OF 4`;
+  document.getElementById('instrTitle').textContent = s.title;
+  document.getElementById('instrObjective').textContent = instr.objective;
+  document.getElementById('instrTimerText').textContent = instr.timer;
+
+  // Action button row
+  const actionRow = document.getElementById('instrActionRow');
+  if (instr.actionRow === false && !instr.actionBacteria) {
+    actionRow.style.display = 'none';
+  } else {
+    actionRow.style.display = 'flex';
+    let aText = instr.actionText || '';
+    if (instr.actionBacteria) {
+      aText = playerType === 'bacteria' ? instr.actionBacteria : instr.actionVirus;
+    }
+    document.getElementById('instrActionText').innerHTML = aText;
+  }
+
+  // Hazards list
+  const haz = document.getElementById('instrHazards');
+  haz.innerHTML = instr.hazards.map(h =>
+    `<div class="instr-row"><span class="instr-icon">${h.icon}</span><span>${h.text}</span></div>`
+  ).join('');
+
+  showScreen('instructions');
+}
+
+function startStageFromInstructions() {
+  showScreen(null);
+  launchStageGame(currentStage);
+}
+
+function advanceToNextStage() {
+  if (currentStage < 4) {
+    currentStage++;
+    currentQuizStage = currentStage - 1;
+    beginStage(currentStage);
+  } else {
+    showWinScreen();
+  }
 }
 
 function showReader(idx) {
   if (idx === undefined) idx = currentQuizStage;
   const s = STAGES[idx];
-  document.getElementById('readerStageLabel').textContent = s.readerLabel;
+  document.getElementById('readerStageLabel').textContent = `STAGE ${s.num} · THE SCIENCE`;
   document.getElementById('readerTitle').textContent = s.readerTitle;
   const body = document.getElementById('readerBody');
   body.innerHTML = s.reader.map(p => `<p>${p}</p>`).join('');
@@ -836,26 +979,20 @@ function showQuizResult() {
   quizScores[currentQuizStage] = correctCount;
   gameScore += correctCount * 25;
   document.getElementById('resultIcon').textContent = passed ? '🧬' : '🦠';
-  document.getElementById('resultTitle').textContent = passed ? 'Knowledge Unlocked!' : 'Review & Retry';
+  document.getElementById('resultTitle').textContent = passed ? 'Quiz Passed!' : 'Review & Retry';
+  const isLast = currentStage === 4;
   document.getElementById('resultMsg').textContent = passed
-    ? `You got ${correctCount}/${s.quiz.length} correct. Excellent! You're ready to play Stage ${s.num}.`
+    ? isLast
+      ? `You got ${correctCount}/${s.quiz.length} correct. Amazing — you've completed all 4 stages!`
+      : `You got ${correctCount}/${s.quiz.length} correct. Moving to Stage ${currentStage + 1}!`
     : `You got ${correctCount}/${s.quiz.length} correct. You need 3/4 to proceed. Review the reading and try again!`;
+  document.getElementById('resultNextBtn').textContent = isLast ? 'SEE FINAL SCORE →' : 'NEXT STAGE →';
   document.getElementById('resultNextBtn').style.display = passed ? 'block' : 'none';
   showScreen('result');
 }
 
 function retryQuiz() {
   showReader(currentQuizStage);
-}
-
-function proceedToGameplay() {
-  showScreen(null);
-  launchStageGame(currentStage);
-}
-
-function skipToGame() {
-  showScreen(null);
-  launchStageGame(currentStage);
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1030,10 +1167,10 @@ function initStage4() {
 function spawnInfectedCell() {
   stage4.infectedCells.push({
     x: 40 + Math.random()*(W-80),
-    y: H*0.15 + Math.random()*(H*0.55),
+    y: H*0.15 + Math.random()*(H*0.5),
     r: 28 + Math.random()*10,
     hp: 3, glowPhase: Math.random()*Math.PI*2,
-    burstTimer: 180 + Math.random()*120
+    burstTimer: 6 + Math.random()*4   // 6-10 seconds, not 180-300 frames
   });
 }
 function spawnFreePathogen() {
@@ -1502,10 +1639,10 @@ function updateDrawStage4(dt) {
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
 
   stage4.waveTimer += dt;
-  if (stage4.waveTimer > 8 && !stage4.memoryWave) {
+  if (stage4.waveTimer > 12 && !stage4.memoryWave) {
     stage4.waveTimer = 0;
-    if (stage4.infectedCells.length < 6) spawnInfectedCell();
-    if (enemies.filter(e=>e.type==='freepathogen').length < 8) spawnFreePathogen();
+    if (stage4.infectedCells.length < 4) spawnInfectedCell();
+    if (enemies.filter(e=>e.type==='freepathogen').length < 5) spawnFreePathogen();
   }
 
   // Viral load bar
@@ -1518,17 +1655,23 @@ function updateDrawStage4(dt) {
   ctx.font='8px Orbitron'; ctx.fillStyle='#fff'; ctx.textAlign='center';
   ctx.fillText(`VIRAL LOAD ${Math.round(stage4.viralLoad)}%`, W/2, vBarY+vBarH+10);
 
-  // Memory wave
+  // Memory wave — triggered when viral load drops below 25
+  if (!stage4.memoryWave && stage4.viralLoad <= 25) {
+    stage4.memoryWave = true;
+    showFloat('MEMORY CELLS ACTIVATED! Rapid clearance!');
+  }
   if (stage4.memoryWave) {
-    stage4.memoryFlash += dt*5;
+    stage4.viralLoad = Math.max(0, stage4.viralLoad - 0.4);
+    stage4.memoryFlash += dt;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, 0.6 - stage4.memoryFlash*0.1);
-    ctx.fillStyle='rgba(0,207,255,0.25)'; ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha = 0.08 + 0.06*Math.sin(stage4.memoryFlash*8);
+    ctx.fillStyle='#00cfff'; ctx.fillRect(0,0,W,H);
     ctx.restore();
-    if (stage4.memoryFlash > 3) {
+    
+    if (stage4.viralLoad <= 0 && stageState === 'playing') {
       stage4.viralLoad = 0;
       stageState='won';
-      setTimeout(()=>onStageWin(), 600);
+      setTimeout(()=>onStageWin(), 800);
     }
   }
 
@@ -1542,20 +1685,24 @@ function updateDrawStage4(dt) {
     ctx.restore();
   }
 
-  // Infected cells
+  // Infected cells — fixed burst timer (no *60)
   stage4.infectedCells = stage4.infectedCells.filter(c => c.hp > 0);
   stage4.infectedCells.forEach(c => {
     c.glowPhase += dt*3;
-    c.burstTimer -= dt*60;
+    c.burstTimer -= dt;   // Fixed: was dt*60
     const g = 0.5+0.5*Math.sin(c.glowPhase);
+    // Show countdown urgency
+    const urgency = Math.max(0, c.burstTimer / 4);
     ctx.save();
     ctx.shadowBlur=16+g*12; ctx.shadowColor='rgba(255,48,96,0.7)';
     ctx.beginPath(); ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
     ctx.fillStyle='#3a0a15'; ctx.fill();
-    ctx.strokeStyle=`rgba(255,48,96,${0.5+g*0.5})`; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle=`rgba(255,48,96,${0.5+g*0.5})`; ctx.lineWidth=2+(!urgency?2:0); ctx.stroke();
     ctx.font='8px Exo 2'; ctx.fillStyle='#ff3060';
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('INFECTED', c.x, c.y);
+    ctx.fillText('INFECTED', c.x, c.y-6);
+    ctx.font='7px Exo 2'; ctx.fillStyle= c.burstTimer < 2 ? '#ff3060' : '#ff8080';
+    ctx.fillText(`BURST ${Math.ceil(Math.max(0,c.burstTimer))}s`, c.x, c.y+6);
     // HP pips
     for (let i=0;i<c.hp;i++){
       ctx.beginPath(); ctx.arc(c.x-8+i*8, c.y+c.r+8, 4, 0, Math.PI*2);
@@ -1563,13 +1710,18 @@ function updateDrawStage4(dt) {
     }
     ctx.restore();
     if (c.burstTimer<=0) {
-      stage4.viralLoad = Math.min(100, stage4.viralLoad+8);
+      stage4.viralLoad = Math.min(100, stage4.viralLoad+5);
       spawnFreePathogen();
       c.hp = 0;
     }
   });
 
-  // Free pathogens
+  // Free pathogens — viral load slowly ticks up while any exist
+  const freeCount = enemies.filter(e=>e.type==='freepathogen').length;
+  if (freeCount > 0 && !stage4.memoryWave) {
+    stage4.viralLoad = Math.min(100, stage4.viralLoad + freeCount * 0.01);
+  }
+
   enemies = enemies.filter(e=>e.type!=='freepathogen' || e.hp>0);
   enemies.forEach(e => {
     if (e.type!=='freepathogen') return;
@@ -1591,21 +1743,21 @@ function updateDrawStage4(dt) {
     ctx.restore();
   });
 
-  // Antibodies (player fires)
+  // Antibodies
   stage4.antibodies = stage4.antibodies.filter(a => {
     a.x += a.vx; a.y += a.vy; a.life -= 1;
     if (a.life<=0) return false;
     ctx.save(); ctx.globalAlpha=0.8;
-    ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#00cfff';
+    ctx.font='16px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText('Y', a.x, a.y);
     ctx.restore();
-    // Hit free pathogens
     for (let i=enemies.length-1;i>=0;i--){
       const e=enemies[i];
       if(e.type!=='freepathogen') continue;
-      if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+6){
+      if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+8){
         e.hp--; spawnParticleBurst(e.x,e.y,'#00cfff',5);
-        stage4.viralLoad=Math.max(0,stage4.viralLoad-3);
+        stage4.viralLoad=Math.max(0,stage4.viralLoad-4);
         return false;
       }
     }
@@ -1615,13 +1767,10 @@ function updateDrawStage4(dt) {
   if (stageState==='playing') movePlayer(dt,5,4.0,true);
   drawPlayer();
 
-  // Tap infected cells — detect via canvas touch (mapped in touchHandler)
-  // Win
-  if (stage4.viralLoad<=0 && stageState==='playing'){
+  // Normal win path: viral load hits 0
+  if (stage4.viralLoad<=0 && stageState==='playing' && !stage4.memoryWave){
     stageState='won';
-    if (currentStage===4) {
-      setTimeout(()=>onStageWin(),600);
-    }
+    setTimeout(()=>onStageWin(),600);
   }
 }
 
@@ -1648,34 +1797,24 @@ function spawnParticleBurst(x,y,color,n) {
 //  STAGE WIN / LOSE
 // ══════════════════════════════════════════════════════════
 function onStageWin() {
-  stageState='idle';
-  stageTimers[currentStage-1] = STAGES[currentStage-1].quiz.length > 0 ?
-    Math.max(0, STAGES[currentStage-1].num*40 - Math.ceil(stageTimer)) : 0;
+  stageState = 'idle';
   gameScore += Math.max(0, Math.ceil(stageTimer)) * 2;
   document.getElementById('joystick-zone').classList.add('hidden');
   document.getElementById('actionBtn').classList.add('hidden');
   document.getElementById('hud').classList.add('hidden');
-
-  if (currentStage < 4) {
-    currentStage++;
-    beginStage(currentStage);
-  } else {
-    // GAME COMPLETE
-    stopGameLoop();
-    showWinScreen();
-  }
+  // After beating a stage → go to reader then quiz
+  showReader(currentStage - 1);
 }
 
 function onStageLose() {
-  stageState='idle';
+  stageState = 'idle';
   document.getElementById('joystick-zone').classList.add('hidden');
   document.getElementById('actionBtn').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
   showFloat('Caught! Try again...');
-  setTimeout(()=>{
-    showScreen(null);
-    // Restart the stage gameplay
-    launchStageGame(currentStage);
-  }, 1600);
+  setTimeout(() => {
+    showInstructions(currentStage - 1);
+  }, 1400);
 }
 
 function showWinScreen() {
@@ -1783,27 +1922,29 @@ function handleCanvasTap(cx, cy) {
 
 function onActionBtn() {
   if (currentStage===4 && stageState==='playing') {
-    // Helper T cell boost
+    const now = Date.now();
+    if ((now - (stage4.lastActionTime||0)) < 3000) {
+      showFloat('Recharging... wait 3 seconds');
+      return;
+    }
+    stage4.lastActionTime = now;
     stage4.helperActive=true; stage4.helperTimer=5;
-    showFloat('Helper T Cell activated! Double power for 5s!');
-    // Fire antibody in random directions
-    for(let i=0;i<6;i++){
-      const a=i/6*Math.PI*2;
+    showFloat('Helper T Cell burst! Antibodies released!');
+    // Fire 12 antibodies in all directions
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;
       stage4.antibodies.push({
         x:player.x, y:player.y,
-        vx:Math.cos(a)*5, vy:Math.sin(a)*5,
-        life:60
+        vx:Math.cos(a)*6, vy:Math.sin(a)*6,
+        life:90
       });
     }
-    gameScore+=5;
-    // Trigger memory wave if viral load < 20
-    if(stage4.viralLoad<20 && !stage4.memoryWave){
-      stage4.memoryWave=true;
-      showFloat('MEMORY CELLS ACTIVATED! Rapid clearance!');
-    }
+    // Directly reduce viral load
+    stage4.viralLoad = Math.max(0, stage4.viralLoad - 10);
+    gameScore+=10;
+    spawnParticleBurst(player.x, player.y, '#00cfff', 16);
   }
   if (currentStage===3 && stageState==='playing') {
-    // Bacteria divide on button
     if (playerType==='bacteria') {
       stage3.progress=Math.min(1,stage3.progress+0.12);
       gameScore+=10;
