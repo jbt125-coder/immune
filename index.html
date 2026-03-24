@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Immune Invaders</title>
+<style>
+  /* Google Fonts loaded async — safe fallbacks work offline in Koder */
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap');
+
+- { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+width:100%; height:100%;
+background:#060d1a;
+overflow:hidden;
+font-family:‘Exo 2’, -apple-system, ‘Helvetica Neue’, Arial, sans-serif;
+color:#d0eaff;
+touch-action:none;
+}
+
+#gameCanvas {
+display:block;
+position:absolute;
+top:0; left:0;
+}
+
+.screen {
+position:absolute; inset:0;
+display:flex; flex-direction:column;
+align-items:center; justify-content:flex-start;
+background:rgba(6,13,26,0.97);
+overflow-y:auto;
+-webkit-overflow-scrolling:touch;
+padding:20px 18px 40px;
+z-index:100;
+}
+.screen.hidden { display:none; }
+
+/* INTRO */
+#introScreen {
+justify-content:center;
+background: radial-gradient(ellipse at 50% 30%, #0a2040 0%, #060d1a 70%);
+}
+.intro-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:2.2rem; font-weight:900;
+color:#39ff14;
+text-shadow:0 0 30px rgba(57,255,20,0.7), 0 0 60px rgba(57,255,20,0.3);
+text-align:center; line-height:1.1;
+margin-bottom:6px;
+}
+.intro-sub {
+font-size:0.85rem; color:#88b0cc; letter-spacing:2px;
+text-transform:uppercase; text-align:center; margin-bottom:28px;
+}
+.germ-choice-label {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.7rem; color:#88b0cc; letter-spacing:2px;
+text-transform:uppercase; margin-bottom:14px;
+}
+.germ-btns { display:flex; gap:14px; margin-bottom:30px; }
+.germ-btn {
+flex:1; padding:18px 10px;
+border:2px solid #1a3a55;
+border-radius:16px;
+background:#0d2035;
+color:#d0eaff;
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.75rem;
+cursor:pointer;
+transition:all 0.25s;
+text-align:center;
+}
+.germ-btn .emoji { font-size:2.4rem; display:block; margin-bottom:8px; }
+.germ-btn.selected,
+.germ-btn:active {
+border-color:#39ff14;
+background:#0a2a15;
+box-shadow:0 0 20px rgba(57,255,20,0.35);
+}
+.intro-desc {
+font-size:0.82rem; color:#88b0cc; text-align:center;
+line-height:1.6; margin-bottom:28px; max-width:320px;
+}
+
+/* READER */
+#readerScreen { background:#060d1a; }
+.reader-header {
+width:100%; text-align:center; margin-bottom:16px;
+}
+.reader-stage-label {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.6rem; color:#00cfff; letter-spacing:3px;
+text-transform:uppercase; margin-bottom:4px;
+}
+.reader-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:1.2rem; font-weight:700; color:#ffffff; line-height:1.2;
+}
+.reader-body {
+width:100%; background:#0d2035;
+border:1px solid #1a3a55; border-radius:14px;
+padding:18px 16px; margin-bottom:18px;
+line-height:1.75; font-size:0.9rem; color:#d0eaff;
+}
+.reader-body p { margin-bottom:14px; }
+.reader-body p:last-child { margin-bottom:0; }
+.reader-body strong { color:#39ff14; }
+.reader-body em { color:#00cfff; font-style:normal; }
+
+/* QUIZ */
+#quizScreen { background:#060d1a; }
+.quiz-header {
+width:100%; text-align:center; margin-bottom:16px;
+}
+.quiz-stage-label {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.6rem; color:#ff8c00; letter-spacing:3px;
+text-transform:uppercase; margin-bottom:4px;
+}
+.quiz-progress {
+font-size:0.78rem; color:#88b0cc; margin-bottom:2px;
+}
+.quiz-q-card {
+width:100%; background:#0d2035;
+border:1px solid #1a3a55; border-radius:14px;
+padding:16px; margin-bottom:14px;
+}
+.quiz-q-text {
+font-size:0.95rem; font-weight:600; color:#ffffff;
+line-height:1.5; margin-bottom:14px;
+}
+.quiz-option {
+display:block; width:100%;
+background:rgba(255,255,255,0.04);
+border:1.5px solid #1e3a55;
+border-radius:10px; padding:12px 14px;
+margin-bottom:9px;
+font-size:0.88rem; color:#d0eaff;
+text-align:left; cursor:pointer;
+transition:all 0.2s;
+font-family:‘Exo 2’, -apple-system, Arial, sans-serif;
+}
+.quiz-option:active { transform:scale(0.98); }
+.quiz-option.correct {
+border-color:#39ff14;
+background:rgba(57,255,20,0.12);
+color:#39ff14;
+}
+.quiz-option.wrong {
+border-color:#ff3060;
+background:rgba(255,48,96,0.1);
+color:#ff3060;
+}
+.quiz-feedback {
+font-size:0.82rem; color:#88b0cc;
+line-height:1.5; padding:10px 14px;
+background:rgba(0,207,255,0.07);
+border-left:3px solid #00cfff;
+border-radius:6px; margin-top:4px;
+display:none;
+}
+.quiz-feedback.visible { display:block; }
+.quiz-score-bar {
+width:100%; text-align:center;
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.75rem; color:#88b0cc;
+margin-bottom:12px;
+}
+.score-dots { display:flex; gap:8px; justify-content:center; margin-top:6px; }
+.score-dot {
+width:14px; height:14px; border-radius:50%;
+background:#1a3a55; border:1.5px solid #2a5070;
+transition:all 0.3s;
+}
+.score-dot.correct { background:#39ff14; border-color:#39ff14; box-shadow:0 0 8px rgba(57,255,20,0.6); }
+.score-dot.wrong   { background:#ff3060; border-color:#ff3060; }
+
+/* STAGE RESULT */
+#resultScreen { background:#060d1a; justify-content:center; }
+.result-icon { font-size:4rem; margin-bottom:12px; text-align:center; }
+.result-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:1.4rem; font-weight:900;
+color:#ffffff;
+text-align:center; margin-bottom:8px;
+}
+.result-msg {
+font-size:0.9rem; color:#88b0cc;
+text-align:center; line-height:1.6;
+max-width:300px; margin-bottom:28px;
+}
+
+/* WIN SCREEN */
+#winScreen {
+justify-content:center;
+background: radial-gradient(ellipse at 50% 40%, #0a2a15 0%, #060d1a 70%);
+}
+.win-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:1.8rem; font-weight:900;
+color:#39ff14;
+text-shadow:0 0 30px rgba(57,255,20,0.7);
+text-align:center; margin-bottom:8px;
+}
+.win-stats {
+background:#0d2035; border:1px solid #1a3a55;
+border-radius:14px; padding:18px; width:100%;
+margin:18px 0;
+}
+.win-stat-row {
+display:flex; justify-content:space-between;
+padding:7px 0; border-bottom:1px solid #1a3a55;
+font-size:0.88rem; color:#d0eaff;
+}
+.win-stat-row:last-child { border-bottom:none; }
+.win-stat-val { color:#39ff14; font-weight:700; font-family:‘Orbitron’, -apple-system, Arial, sans-serif; font-size:0.85rem; }
+
+/* BUTTONS */
+.btn-primary {
+display:block; width:100%;
+background:linear-gradient(135deg, #0a8a50, #06cf7a);
+border:none; border-radius:14px;
+padding:16px; color:#000000;
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.85rem; font-weight:700;
+letter-spacing:1px; cursor:pointer;
+box-shadow:0 0 24px rgba(6,207,122,0.4);
+transition:all 0.2s;
+margin-top:4px;
+}
+.btn-primary:active { transform:scale(0.97); opacity:0.9; }
+.btn-secondary {
+display:block; width:100%;
+background:transparent;
+border:1.5px solid #1a3a55; border-radius:14px;
+padding:14px; color:#88b0cc;
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.78rem; font-weight:700;
+letter-spacing:1px; cursor:pointer;
+transition:all 0.2s; margin-top:10px;
+}
+.btn-secondary:active { border-color:#00cfff; color:#00cfff; }
+
+/* HUD */
+#hud {
+position:absolute; top:0; left:0; right:0;
+display:flex; justify-content:space-between; align-items:center;
+padding:10px 16px 8px;
+background:linear-gradient(to bottom, rgba(6,13,26,0.92), transparent);
+z-index:50; pointer-events:none;
+}
+#hud.hidden { display:none; }
+.hud-label {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.65rem; color:#88b0cc; letter-spacing:2px;
+}
+.hud-val {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:1rem; font-weight:700; color:#39ff14;
+}
+.hud-timer { text-align:center; }
+.hud-timer .hud-val { color:#ff8c00; font-size:1.2rem; }
+
+/* JOYSTICK */
+#joystick-zone {
+position:absolute; bottom:60px; left:50%;
+transform:translateX(-50%);
+width:130px; height:130px;
+pointer-events:none; z-index:50;
+opacity:0.6;
+}
+#joystick-zone.hidden { display:none; }
+.joy-outer {
+position:absolute; inset:0;
+border:2px solid rgba(0,207,255,0.35);
+border-radius:50%;
+}
+#joy-inner {
+position:absolute;
+width:44px; height:44px;
+background:radial-gradient(circle, rgba(0,207,255,0.6), rgba(0,207,255,0.2));
+border:2px solid rgba(0,207,255,0.6);
+border-radius:50%;
+top:43px; left:43px;
+transition:none;
+}
+
+/* ACTION BUTTON */
+#actionBtn {
+position:absolute; bottom:70px; right:28px;
+width:70px; height:70px;
+border-radius:50%;
+background:radial-gradient(circle, rgba(57,255,20,0.4), rgba(57,255,20,0.1));
+border:2px solid #39ff14;
+color:#39ff14;
+font-size:1.6rem; z-index:50;
+display:flex; align-items:center; justify-content:center;
+box-shadow:0 0 20px rgba(57,255,20,0.3);
+}
+#actionBtn.hidden { display:none; }
+
+/* STAGE BANNER */
+#stageBanner {
+position:absolute; top:0; left:0; right:0; bottom:0;
+display:flex; flex-direction:column;
+align-items:center; justify-content:center;
+background:rgba(6,13,26,0.88);
+z-index:80; pointer-events:none;
+transition:opacity 0.6s;
+}
+#stageBanner.hidden { opacity:0; pointer-events:none; }
+.banner-stage {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:0.7rem; color:#00cfff; letter-spacing:4px;
+text-transform:uppercase; margin-bottom:8px;
+}
+.banner-title {
+font-family:‘Orbitron’, -apple-system, Arial, sans-serif;
+font-size:1.6rem; font-weight:900; color:#ffffff;
+text-align:center; line-height:1.2;
+}
+.banner-subtitle {
+font-size:0.85rem; color:#88b0cc; margin-top:10px;
+text-align:center;
+}
+
+/* FLOAT MESSAGE */
+#floatMsg {
+position:absolute; top:80px; left:50%;
+transform:translateX(-50%);
+background:rgba(0,207,255,0.15);
+border:1px solid #00cfff;
+border-radius:20px; padding:8px 18px;
+font-size:0.82rem; color:#00cfff;
+white-space:nowrap; z-index:60;
+transition:opacity 0.5s;
+}
+#floatMsg.hidden { opacity:0; pointer-events:none; }
+
+#miniGameOverlay {
+position:absolute; inset:0;
+z-index:70;
+pointer-events:none;
+}
+
+.screen::-webkit-scrollbar { width:4px; }
+.screen::-webkit-scrollbar-track { background:transparent; }
+.screen::-webkit-scrollbar-thumb { background:#1a3a55; border-radius:2px; }
+</style>
+
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+
+<div id="hud" class="hidden">
+  <div>
+    <div class="hud-label">STAGE</div>
+    <div class="hud-val" id="hudStage">1</div>
+  </div>
+  <div class="hud-timer">
+    <div class="hud-label">TIME</div>
+    <div class="hud-val" id="hudTimer">30</div>
+  </div>
+  <div>
+    <div class="hud-label">SCORE</div>
+    <div class="hud-val" id="hudScore">0</div>
+  </div>
+</div>
+
+<!-- Virtual joystick -->
+
+<div id="joystick-zone" class="hidden">
+  <div class="joy-outer"></div>
+  <div id="joy-inner"></div>
+</div>
+
+<!-- Action button -->
+
+<div id="actionBtn" class="hidden">⚡</div>
+
+<!-- Stage banner -->
+
+<div id="stageBanner" class="hidden">
+  <div class="banner-stage" id="bannerStage">STAGE 1</div>
+  <div class="banner-title" id="bannerTitle">THE OUTER WALL</div>
+  <div class="banner-subtitle" id="bannerSub">Breach the body's first defenses</div>
+</div>
+
+<!-- Floating message -->
+
+<div id="floatMsg" class="hidden"></div>
+
+<!-- Mini-game overlay -->
+
+<div id="miniGameOverlay"></div>
+
+<!-- ═══════════════════════════════════ SCREENS ═════════════════════════════════ -->
+
+<!-- INTRO -->
+
+<div id="introScreen" class="screen">
+  <div class="intro-title">IMMUNE<br>INVADERS</div>
+  <div class="intro-sub">A Biology Adventure</div>
+  <div class="intro-desc">
+    Billions of bacteria and viruses surround you every day. Most never make it past your body's incredible defenses. Today — you're the pathogen. Can you survive?
+  </div>
+  <div class="germ-choice-label">Choose Your Pathogen</div>
+  <div class="germ-btns">
+    <button class="germ-btn" id="btnBacteria" onclick="selectGerm('bacteria')">
+      <span class="emoji">🦠</span>
+      BACTERIA
+      <div style="font-family:'Exo 2',sans-serif;font-size:0.68rem;color:#88b0cc;margin-top:6px;font-weight:400;">Living. Self-replicating. Releases toxins.</div>
+    </button>
+    <button class="germ-btn" id="btnVirus" onclick="selectGerm('virus')">
+      <span class="emoji">🔵</span>
+      VIRUS
+      <div style="font-family:'Exo 2',sans-serif;font-size:0.68rem;color:#88b0cc;margin-top:6px;font-weight:400;">Not alive. Must hijack a cell to copy itself.</div>
+    </button>
+  </div>
+  <button class="btn-primary" id="startBtn" onclick="startGame()" style="opacity:0.4;pointer-events:none;">BEGIN INVASION →</button>
+  <div style="margin-top:18px;font-size:0.75rem;color:#3a5a70;text-align:center;line-height:1.6;">
+    🔬 An educational game about the human immune system<br>for biology students
+  </div>
+</div>
+
+<!-- READER -->
+
+<div id="readerScreen" class="screen hidden">
+  <div class="reader-header">
+    <div class="reader-stage-label" id="readerStageLabel">STAGE 1 · READ BEFORE YOU PLAY</div>
+    <div class="reader-title" id="readerTitle">The Outer Wall</div>
+  </div>
+  <div class="reader-body" id="readerBody">Loading...</div>
+  <button class="btn-primary" id="readerQuizBtn" onclick="showQuiz()">I'M READY — TAKE THE QUIZ →</button>
+  <button class="btn-secondary" onclick="skipToGame()">SKIP READING — PLAY STAGE</button>
+</div>
+
+<!-- QUIZ -->
+
+<div id="quizScreen" class="screen hidden">
+  <div class="quiz-header">
+    <div class="quiz-stage-label" id="quizStageLabel">STAGE 1 QUIZ</div>
+    <div class="quiz-progress" id="quizProgress">Question 1 of 4</div>
+  </div>
+  <div class="quiz-score-bar">
+    YOUR ANSWERS
+    <div class="score-dots" id="scoreDots"></div>
+  </div>
+  <div class="quiz-q-card" id="quizCard">
+    <div class="quiz-q-text" id="quizQText"></div>
+    <div id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+  </div>
+  <button class="btn-secondary" id="quizBackReaderBtn" onclick="showReader()">📖 Back to Reading</button>
+  <div id="quizNextArea" style="display:none;margin-top:10px;">
+    <button class="btn-primary" id="quizNextBtn" onclick="nextQuestion()">NEXT QUESTION →</button>
+  </div>
+</div>
+
+<!-- STAGE RESULT -->
+
+<div id="resultScreen" class="screen hidden">
+  <div class="result-icon" id="resultIcon">✅</div>
+  <div class="result-title" id="resultTitle">Stage Complete!</div>
+  <div class="result-msg" id="resultMsg"></div>
+  <button class="btn-primary" id="resultNextBtn" onclick="proceedToGameplay()">PLAY THE STAGE →</button>
+  <button class="btn-secondary" onclick="retryQuiz()">↩ Retake Quiz</button>
+</div>
+
+<!-- WIN -->
+
+<div id="winScreen" class="screen hidden">
+  <div style="font-size:3rem;text-align:center;margin-bottom:12px;">🏆</div>
+  <div class="win-title">INFECTION<br>CLEARED!</div>
+  <div style="font-size:0.85rem;color:#88b0cc;text-align:center;line-height:1.6;margin:12px 0;">
+    Your adaptive immune system defeated the invader.<br>Memory cells have been stored — your body is now prepared.
+  </div>
+  <div class="win-stats" id="winStats"></div>
+  <div style="font-size:0.8rem;color:#3a6a50;text-align:center;line-height:1.7;margin-bottom:20px;">
+    This is exactly how vaccines work — giving your immune system a practice run without the real infection.
+  </div>
+  <button class="btn-primary" onclick="restartGame()">PLAY AGAIN →</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  IMMUNE INVADERS — Full Game Logic
+// ════════════════════════════════════════════════════════════
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── STATE ──────────────────────────────────────────────────
+let playerType = null;   // 'bacteria' | 'virus'
+let currentStage = 0;    // 1-4
+let gameScore = 0;
+let quizScores = [0,0,0,0];
+let stageTimers = [0,0,0,0];
+let gameActive = false;
+let gamePaused = false;
+let lastTime = 0;
+
+// ── QUIZ DATA ──────────────────────────────────────────────
+const STAGES = [
+  {
+    num: 1,
+    title: "The Outer Wall",
+    subtitle: "Breach the body's first defenses",
+    readerLabel: "STAGE 1 · READ BEFORE YOU PLAY",
+    readerTitle: "The Outer Wall",
+    reader: [
+      `Your body's <strong>first line of defense</strong> is entirely physical and chemical — and it stops the vast majority of pathogens every single day without you even noticing. The <strong>skin</strong> is your largest organ and forms a nearly waterproof wall that very few pathogens can penetrate when it is intact. Beneath the surface, skin cells are tightly packed and constantly shedding, taking bacteria with them. Even the <em>oils and slightly acidic pH</em> of skin create a hostile environment for most microbes.`,
+      `Your body's openings are guarded just as fiercely. <strong>Tears</strong> contain an enzyme called <em>lysozyme</em> that destroys bacterial cell walls by breaking them apart — it is essentially a natural antibiotic in your eyes. The <strong>nose and airways</strong> are lined with <em>mucus</em> (a sticky trap) and tiny hair-like structures called <em>cilia</em> that beat constantly to sweep trapped particles back out. Ear wax is a chemical barrier, and <strong>saliva</strong> also contains antimicrobial enzymes. If a pathogen is swallowed, <em>stomach acid</em> at roughly pH 2 — as acidic as battery acid — destroys almost everything it touches.`,
+      `When all these barriers are <strong>working normally</strong>, infection rarely occurs. Pathogens only get through when a barrier is broken — a cut in the skin, an overwhelmingly large dose of germs, or a pathogen that has evolved a special trick to sneak past. This is why washing your hands is so powerful: you are physically removing pathogens before they can find a way through. In this stage, you must <em>navigate past all these defenses</em> and find the one weak point to get inside the body.`
+    ],
+    quiz: [
+      {
+        q: "What does the enzyme lysozyme do?",
+        opts: ["Triggers inflammation in tissues","Destroys bacterial cell walls by breaking them apart","Carries oxygen through the bloodstream","Activates T cells in the lymph nodes"],
+        correct: 1,
+        feedback: "Lysozyme is found in tears, saliva, and mucus. It attacks the cell walls of bacteria, making it an important first-line chemical defense."
+      },
+      {
+        q: "What do cilia in your nose and airways do?",
+        opts: ["They detect odors and send signals to the brain","They absorb oxygen from the air","They beat constantly to sweep mucus and trapped pathogens back out","They produce antibodies to fight infection"],
+        correct: 2,
+        feedback: "Cilia are tiny hair-like projections that wave rhythmically, moving mucus (and anything trapped in it) away from the lungs and out of the body."
+      },
+      {
+        q: "Why is stomach acid effective against pathogens?",
+        opts: ["It contains white blood cells that destroy bacteria","It is highly acidic (pH ~2) and destroys most pathogens that are swallowed","It produces interferon to slow viral replication","It traps germs in a sticky protein gel"],
+        correct: 1,
+        feedback: "Stomach acid (hydrochloric acid) has a pH of around 1.5–3.5 — extremely acidic. This destroys the proteins that most pathogens need to survive."
+      },
+      {
+        q: "Which of these is NOT a physical or chemical barrier of the body?",
+        opts: ["Skin","Ear wax","Helper T cells","Mucus in the nose"],
+        correct: 2,
+        feedback: "Helper T cells are part of the adaptive immune system — a much later, more sophisticated defense. Skin, ear wax, and mucus are all first-line physical/chemical barriers."
+      }
+    ]
+  },
+  {
+    num: 2,
+    title: "Infiltration",
+    subtitle: "Find a cell and break in",
+    readerLabel: "STAGE 2 · READ BEFORE YOU PLAY",
+    readerTitle: "Infiltration",
+    reader: [
+      `Once a pathogen gets past the physical barriers, it enters the <strong>tissue</strong> — and immediately faces a new threat: <em>white blood cells</em>. The most common first responders are <strong>neutrophils</strong>, which patrol the blood and tissues constantly. When they detect a foreign invader, they surround and engulf it in a process called <em>phagocytosis</em> (from Greek: "cell eating"). Think of neutrophils as the body's rapid-response Pac-Men — they do not need instructions, they just destroy anything that looks foreign. <strong>Macrophages</strong> do the same job but more slowly and thoroughly, and they also clean up debris.`,
+      `If you are a <strong>bacterium</strong>, your goal is to find tissue to settle into and start releasing toxins and enzymes that damage cells. Bacteria reproduce by simply splitting in two — one bacterium can become two, four, eight… potentially millions within hours if unchecked. If you are a <strong>virus</strong>, you cannot do anything until you get inside a cell. Viruses have <em>spike proteins</em> on their surface that match specific <em>receptor proteins</em> on certain human cells — like a key fitting a lock. When the spike locks on, the cell actually pulls the virus inside, mistaking it for a normal delivery. This is how viruses like the flu and COVID-19 infect us.`,
+      `This stage is a <strong>race against the immune system</strong>. The innate immune response (neutrophils and macrophages) kicks in within minutes and can partially control an infection for the first 4–5 days. But they cannot always eliminate a pathogen on their own — especially viruses, which hide inside cells where neutrophils cannot reach them. Your goal as the pathogen: <em>reach a target cell before the white blood cells catch you</em>. One touch from a neutrophil and you're done — phagocytized and digested.`
+    ],
+    quiz: [
+      {
+        q: "How does a virus get inside a human cell?",
+        opts: ["It dissolves through the membrane using acid","Its spike proteins lock onto matching receptor proteins, and the cell pulls it inside","It waits until the cell opens to absorb nutrients","It is carried inside by a white blood cell"],
+        correct: 1,
+        feedback: "Viruses use surface spike proteins that match specific receptors on host cells. When they bind, the cell membrane folds inward and engulfs the virus — like a package delivery gone wrong."
+      },
+      {
+        q: "What is phagocytosis?",
+        opts: ["When a virus inserts its RNA into a cell","When a cell divides to fight infection","When a white blood cell surrounds and digests a pathogen","When the body produces antibodies"],
+        correct: 2,
+        feedback: "Phagocytosis means 'cell eating.' Neutrophils and macrophages engulf pathogens, trap them in a compartment, and digest them with powerful enzymes."
+      },
+      {
+        q: "Why can't a virus reproduce on its own?",
+        opts: ["Viruses are too large to copy themselves","Viruses have no cellular machinery — they need to hijack a host cell's systems to replicate","Viruses need oxygen to reproduce","Viruses do replicate, they just do it very slowly"],
+        correct: 1,
+        feedback: "Viruses are essentially just genetic instructions (DNA or RNA) in a protein coat. They have no ribosomes, no energy production, no cell machinery — they can only copy themselves by taking over a living cell."
+      },
+      {
+        q: "What is the main difference between how bacteria and viruses cause infection?",
+        opts: ["Bacteria are always more dangerous than viruses","Bacteria can live and reproduce on their own in the body; viruses must enter a cell to do anything","Bacteria are smaller than viruses","Viruses are made of cells; bacteria are not"],
+        correct: 1,
+        feedback: "Bacteria are independent living organisms. Viruses are not alive in the traditional sense — they are inert particles until they infect a cell and commandeer its machinery."
+      }
+    ]
+  },
+  {
+    num: 3,
+    title: "Hostile Takeover",
+    subtitle: "Turn the cell into a factory",
+    readerLabel: "STAGE 3 · READ BEFORE YOU PLAY",
+    readerTitle: "Hostile Takeover",
+    reader: [
+      `Once a virus gets inside a cell, something remarkable and terrifying happens. The virus releases its <strong>RNA</strong> (its genetic instruction tape) into the cell's interior. The cell's own <em>ribosomes</em> — the tiny molecular machines that build proteins — read the viral RNA as if it were a normal instruction. They cannot tell the difference. So the cell starts building <strong>viral proteins</strong> and copying the viral RNA thousands of times. These pieces assemble into new viruses inside the cell. Eventually the cell is so packed with new viruses that it <em>bursts open</em>, releasing hundreds of copies into the surrounding tissue — and the cycle begins again.`,
+      `But before it bursts, an infected cell does something crucial: it <strong>cries for help</strong>. Inside the cell, some viral protein fragments get chopped up and loaded onto special surface molecules called <em>MHC proteins</em> (Major Histocompatibility Complex). These MHC-protein fragments are displayed on the <strong>outside of the cell</strong> like a "wanted poster" — a distress signal visible to the immune system. This is how the body knows a cell has been compromised from the inside, not just attacked from the outside.`,
+      `For <strong>bacteria</strong> in Stage 3, the process is different: they simply keep dividing inside the tissue. With a 20-minute doubling time, a single bacterium can theoretically produce <em>over 500 offspring in 3 hours</em>. Bacteria also release toxins that trigger <strong>inflammation</strong> — redness, heat, swelling — as the body sounds the alarm. Inflammation increases blood flow to the infected area, bringing more immune cells. It feels unpleasant, but it is actually your immune system doing its job.`
+    ],
+    quiz: [
+      {
+        q: "What do ribosomes do, and why are they important to a virus?",
+        opts: ["They protect the cell from viruses","Ribosomes build proteins — viruses hijack them to manufacture viral proteins using the cell's own energy","They destroy foreign DNA inside the cell","They are the control center (nucleus) of the cell"],
+        correct: 1,
+        feedback: "Ribosomes are the cell's protein-building factories. Viruses carry no ribosomes of their own — that's exactly why they must infect a living cell. They trick the cell's ribosomes into reading viral instructions."
+      },
+      {
+        q: "What happens to a cell that is completely full of newly made viruses?",
+        opts: ["It sends a chemical signal to the brain","It starts producing antibodies to fight the virus","It bursts open, releasing hundreds of new viruses to infect neighboring cells","It becomes a permanent memory cell"],
+        correct: 2,
+        feedback: "This process is called lysis. The cell membrane ruptures and hundreds of new virions flood out to infect surrounding cells — spreading the infection rapidly."
+      },
+      {
+        q: "What is an MHC protein and what does it do?",
+        opts: ["A type of antibody that binds to circulating viruses","A protein spike that helps viruses attach to cells","A surface molecule on infected cells that displays viral fragments to alert the immune system","An enzyme that digests bacteria inside the cell"],
+        correct: 2,
+        feedback: "MHC (Major Histocompatibility Complex) proteins are like a window into the cell. Infected cells use them to display chopped-up viral fragments — essentially a distress signal saying 'I've been infected — destroy me!'"
+      },
+      {
+        q: "If a bacterium doubles every 20 minutes, how many bacteria come from ONE after 3 hours?",
+        opts: ["About 100","About 500 (approximately 512)","About 5,000","About 50,000"],
+        correct: 1,
+        feedback: "3 hours = 180 minutes. 180 ÷ 20 = 9 doublings. 2⁹ = 512. This is why bacterial infections must be treated quickly — they grow exponentially!"
+      }
+    ]
+  },
+  {
+    num: 4,
+    title: "The Immune Strikes Back",
+    subtitle: "Defend the body — you switch sides!",
+    readerLabel: "STAGE 4 · READ BEFORE YOU PLAY",
+    readerTitle: "The Adaptive Immune Response",
+    reader: [
+      `While the innate immune system (neutrophils, macrophages) has been slowing the infection, a far more powerful response has been building. <strong>Dendritic cells</strong> collected fragments of the pathogen and carried them to the <em>lymph nodes</em>, where they presented them to <strong>T cells</strong>. When a T cell recognizes the fragment, it becomes activated and multiplies rapidly into thousands of identical copies — all laser-focused on that one pathogen. <strong>Helper T cells (CD4+)</strong> act as commanders: they release chemical signals called <em>cytokines</em> that activate both B cells and Cytotoxic T cells, massively amplifying the immune response.`,
+      `<strong>B cells</strong>, activated by Helper T cells, transform into plasma cells and pour <em>antibodies</em> into the bloodstream. Antibodies are Y-shaped proteins that bind specifically to the pathogen's surface, blocking it from entering new cells and flagging it for destruction by macrophages. <strong>Cytotoxic T cells (CD8+, also called Killer T cells)</strong> hunt down any body cell displaying the viral MHC "wanted poster" and trigger it to self-destruct through a process called <em>apoptosis</em> — a controlled, clean cell death that prevents more viruses from escaping.`,
+      `After the infection is cleared, most of these immune cells die off — but a small population become <strong>Memory B cells and Memory T cells</strong> that circulate in your blood for years or even decades. If the same pathogen ever returns, these memory cells mount a response so fast and powerful that you may never even feel sick. This is exactly how <em>vaccines</em> work: they expose your immune system to a harmless piece of a pathogen so that memory cells are created — giving you protection without ever having the real disease.`
+    ],
+    quiz: [
+      {
+        q: "What is the role of Helper T cells (CD4+)?",
+        opts: ["They directly kill infected cells by touching them","They release cytokines that activate B cells and Cytotoxic T cells","They produce antibodies that circulate in the blood","They form the skin barrier against pathogens"],
+        correct: 1,
+        feedback: "Helper T cells are the immune system's commanders. They don't kill directly — they amplify the response by releasing cytokines that tell B cells to make antibodies and Cytotoxic T cells to hunt infected cells."
+      },
+      {
+        q: "What do antibodies do?",
+        opts: ["They enter infected cells and destroy the virus from inside","They bind to pathogens, blocking them from entering cells and marking them for destruction","They replace cells that were destroyed during infection","They are produced directly by Cytotoxic T cells"],
+        correct: 1,
+        feedback: "Antibodies are Y-shaped proteins made by B cells. They bind to specific antigens on a pathogen's surface, neutralizing it and tagging it for destruction by phagocytes."
+      },
+      {
+        q: "What do Cytotoxic T cells (Killer T cells) do?",
+        opts: ["They produce antibodies","They form mucus barriers in the airway","They directly destroy infected body cells by triggering apoptosis (controlled self-destruction)","They present antigens to B cells"],
+        correct: 2,
+        feedback: "Cytotoxic T cells recognize the MHC distress signal on infected cells and inject proteins that trigger apoptosis — the infected cell destroys itself cleanly before more viruses can escape."
+      },
+      {
+        q: "Why does your immune system respond so much faster the second time you encounter the same pathogen?",
+        opts: ["Your skin becomes permanently thicker after the first infection","Memory B and T cells remain after the first infection and can mount a rapid response immediately","The pathogen weakens itself after the first encounter","Your body produces more neutrophils permanently"],
+        correct: 1,
+        feedback: "Memory cells are the key to immunity. They persist for years and recognise the pathogen instantly upon re-exposure, triggering an amplified secondary response — sometimes destroying it before you feel any symptoms."
+      }
+    ]
+  }
+];
+
+// ── QUIZ STATE ─────────────────────────────────────────────
+let currentQuizStage = 0;
+let currentQuestionIndex = 0;
+let answeredQuestions = [];
+let correctCount = 0;
+
+// ── GAMEPLAY OBJECTS ────────────────────────────────────────
+let player = { x:0, y:0, vx:0, vy:0, r:18 };
+let obstacles = [];
+let enemies   = [];
+let particles = [];
+let targetObj = null;
+let stageTimer = 0;
+let stageState = 'idle'; // idle | playing | won | lost
+let stageGameLoopId = null;
+
+// Joystick
+let joy = { active:false, id:null, sx:0, sy:0, dx:0, dy:0 };
+
+// ── SCREENS ────────────────────────────────────────────────
+const screens = {
+  intro:   document.getElementById('introScreen'),
+  reader:  document.getElementById('readerScreen'),
+  quiz:    document.getElementById('quizScreen'),
+  result:  document.getElementById('resultScreen'),
+  win:     document.getElementById('winScreen'),
+};
+
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.add('hidden'));
+  if (name) screens[name].classList.remove('hidden');
+}
+
+// ── INTRO ──────────────────────────────────────────────────
+function selectGerm(type) {
+  playerType = type;
+  document.getElementById('btnBacteria').classList.toggle('selected', type === 'bacteria');
+  document.getElementById('btnVirus').classList.toggle('selected', type === 'virus');
+  const btn = document.getElementById('startBtn');
+  btn.style.opacity = '1';
+  btn.style.pointerEvents = 'auto';
+}
+
+function startGame() {
+  if (!playerType) return;
+  currentStage = 1;
+  gameScore = 0;
+  quizScores = [0,0,0,0];
+  stageTimers = [0,0,0,0];
+  if (!startGame._joystickReady) {
+    setupJoystick();
+    startGame._joystickReady = true;
+  }
+  beginStage(1);
+}
+
+function restartGame() {
+  playerType = null;
+  startGame._joystickReady = false;
+  document.getElementById('btnBacteria').classList.remove('selected');
+  document.getElementById('btnVirus').classList.remove('selected');
+  const btn = document.getElementById('startBtn');
+  btn.style.opacity = '0.4';
+  btn.style.pointerEvents = 'none';
+  showScreen('intro');
+}
+
+// ── STAGE FLOW ──────────────────────────────────────────────
+function beginStage(n) {
+  currentStage = n;
+  currentQuizStage = n - 1;
+  showReader(n - 1);
+}
+
+function showReader(idx) {
+  if (idx === undefined) idx = currentQuizStage;
+  const s = STAGES[idx];
+  document.getElementById('readerStageLabel').textContent = s.readerLabel;
+  document.getElementById('readerTitle').textContent = s.readerTitle;
+  const body = document.getElementById('readerBody');
+  body.innerHTML = s.reader.map(p => `<p>${p}</p>`).join('');
+  showScreen('reader');
+}
+
+function showQuiz() {
+  const s = STAGES[currentQuizStage];
+  currentQuestionIndex = 0;
+  answeredQuestions = [];
+  correctCount = 0;
+  document.getElementById('quizStageLabel').textContent = `STAGE ${s.num} QUIZ`;
+  buildScoreDots(s.quiz.length);
+  renderQuestion();
+  showScreen('quiz');
+}
+
+function buildScoreDots(n) {
+  const container = document.getElementById('scoreDots');
+  container.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'score-dot';
+    d.id = `dot-${i}`;
+    container.appendChild(d);
+  }
+}
+
+function renderQuestion() {
+  const s = STAGES[currentQuizStage];
+  const q = s.quiz[currentQuestionIndex];
+  document.getElementById('quizProgress').textContent = `Question ${currentQuestionIndex + 1} of ${s.quiz.length}`;
+  document.getElementById('quizQText').textContent = q.q;
+  const opts = document.getElementById('quizOptions');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = `${letters[i]}. ${opt}`;
+    btn.addEventListener('click', () => selectAnswer(i));
+    opts.appendChild(btn);
+  });
+  document.getElementById('quizFeedback').classList.remove('visible');
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('quizNextArea').style.display = 'none';
+}
+
+function selectAnswer(i) {
+  if (answeredQuestions[currentQuestionIndex] !== undefined) return;
+  answeredQuestions[currentQuestionIndex] = i;
+  const s = STAGES[currentQuizStage];
+  const q = s.quiz[currentQuestionIndex];
+  const isCorrect = i === q.correct;
+  if (isCorrect) correctCount++;
+  const opts = document.querySelectorAll('.quiz-option');
+  opts.forEach((btn, idx) => {
+    if (idx === i) btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    if (idx === q.correct && !isCorrect) btn.classList.add('correct');
+  });
+  const fb = document.getElementById('quizFeedback');
+  fb.textContent = (isCorrect ? '✅ Correct! ' : '❌ Not quite. ') + q.feedback;
+  fb.classList.add('visible');
+  const dot = document.getElementById(`dot-${currentQuestionIndex}`);
+  if (dot) dot.classList.add(isCorrect ? 'correct' : 'wrong');
+  document.getElementById('quizNextArea').style.display = 'block';
+  const isLast = currentQuestionIndex === s.quiz.length - 1;
+  document.getElementById('quizNextBtn').textContent = isLast ? 'SEE RESULTS →' : 'NEXT QUESTION →';
+}
+
+function nextQuestion() {
+  const s = STAGES[currentQuizStage];
+  if (currentQuestionIndex < s.quiz.length - 1) {
+    currentQuestionIndex++;
+    renderQuestion();
+    document.getElementById('quizScreen').scrollTo(0,0);
+  } else {
+    showQuizResult();
+  }
+}
+
+function showQuizResult() {
+  const s = STAGES[currentQuizStage];
+  const passed = correctCount >= 3;
+  quizScores[currentQuizStage] = correctCount;
+  gameScore += correctCount * 25;
+  document.getElementById('resultIcon').textContent = passed ? '🧬' : '🦠';
+  document.getElementById('resultTitle').textContent = passed ? 'Knowledge Unlocked!' : 'Review & Retry';
+  document.getElementById('resultMsg').textContent = passed
+    ? `You got ${correctCount}/${s.quiz.length} correct. Excellent! You're ready to play Stage ${s.num}.`
+    : `You got ${correctCount}/${s.quiz.length} correct. You need 3/4 to proceed. Review the reading and try again!`;
+  document.getElementById('resultNextBtn').style.display = passed ? 'block' : 'none';
+  showScreen('result');
+}
+
+function retryQuiz() {
+  showReader(currentQuizStage);
+}
+
+function proceedToGameplay() {
+  showScreen(null);
+  launchStageGame(currentStage);
+}
+
+function skipToGame() {
+  showScreen(null);
+  launchStageGame(currentStage);
+}
+
+// ══════════════════════════════════════════════════════════
+//  GAMEPLAY ENGINE
+// ══════════════════════════════════════════════════════════
+
+function launchStageGame(stageNum) {
+  stopGameLoop();
+  gameActive = true;
+  stageState = 'playing';
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('hudStage').textContent = stageNum;
+  document.getElementById('hudScore').textContent = gameScore;
+  showBanner(stageNum);
+  setTimeout(() => {
+    hideBanner();
+    initStage(stageNum);
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+  }, 2200);
+}
+
+function showBanner(n) {
+  const s = STAGES[n-1];
+  document.getElementById('bannerStage').textContent = `STAGE ${n}`;
+  document.getElementById('bannerTitle').textContent = s.title.toUpperCase();
+  document.getElementById('bannerSub').textContent = s.subtitle;
+  document.getElementById('stageBanner').classList.remove('hidden');
+}
+function hideBanner() {
+  document.getElementById('stageBanner').classList.add('hidden');
+}
+
+// ── STAGE INITIALIZERS ─────────────────────────────────────
+function initStage(n) {
+  obstacles = [];
+  enemies   = [];
+  particles = [];
+  targetObj = null;
+  stageTimer = n === 1 ? 35 : n === 2 ? 45 : n === 3 ? 40 : 60;
+  joy.dx = joy.dy = 0;
+
+  player.x = W / 2;
+  player.y = H * 0.8;
+  player.vx = player.vy = 0;
+  player.r = playerType === 'bacteria' ? 16 : 14;
+
+  document.getElementById('joystick-zone').classList.remove('hidden');
+  document.getElementById('actionBtn').classList.remove('hidden');
+
+  if (n === 1) initStage1();
+  else if (n === 2) initStage2();
+  else if (n === 3) initStage3();
+  else if (n === 4) initStage4();
+}
+
+// ── STAGE 1: The Outer Wall ────────────────────────────────
+let stage1 = {};
+function initStage1() {
+  document.getElementById('actionBtn').classList.add('hidden');
+  stage1.barriers = [];
+  // Skin tiles at top
+  for (let i = 0; i < 8; i++) {
+    stage1.barriers.push({ type:'skin', x: i * (W/7) - 10, y: H*0.12, w: W/7 - 4, h:22, color:'#8B5E3C' });
+  }
+  // Lysozyme blasts
+  stage1.lysozymes = [];
+  stage1.lysoTimer = 0;
+  // Cilia
+  stage1.cilia = [];
+  for (let i = 0; i < 6; i++) {
+    stage1.cilia.push({ x: 30 + i*(W/6), y: H*0.35, phase: i * 1.1, amp:28 });
+  }
+  // Mucus blobs
+  stage1.mucus = [];
+  for (let i = 0; i < 4; i++) {
+    stage1.mucus.push({ x: 60 + i*(W/4.5), y: H*0.5 + (i%2)*30, r: 28 + Math.random()*14 });
+  }
+  // Target: wound (gap in skin on the right side)
+  stage1.gapX = W * 0.75;
+  stage1.gapW = 36;
+  targetObj = { x: stage1.gapX + stage1.gapW/2, y: H*0.12 + 11, r: 18 };
+  showFloat("Find the wound — reach the gap in the skin! Avoid mucus & cilia!");
+}
+
+// ── STAGE 2: Infiltration ─────────────────────────────────
+let stage2 = {};
+function initStage2() {
+  document.getElementById('actionBtn').textContent = '🔬';
+  // Cells
+  stage2.cells = [];
+  for (let i = 0; i < 6; i++) {
+    stage2.cells.push({
+      x: 60 + Math.random()*(W-120),
+      y: H*0.2 + Math.random()*(H*0.55),
+      r: 36 + Math.random()*18,
+      color: `hsl(${180+Math.random()*60},40%,${20+Math.random()*10}%)`
+    });
+  }
+  // Target cell
+  targetObj = { x: W*0.5, y: H*0.3, r: 42, pulse: 0 };
+  // Neutrophils
+  for (let i = 0; i < 3; i++) {
+    enemies.push({
+      x: Math.random()*W, y: H*0.15 + Math.random()*H*0.6,
+      vx: (Math.random()-0.5)*2.2, vy: (Math.random()-0.5)*2.2,
+      r: 20, type:'neutrophil', timer:0
+    });
+  }
+  stage2.lockGame = false;
+  stage2.lockProgress = 0;
+  showFloat("Reach the glowing cell! Dodge the white blood cells!");
+}
+
+// ── STAGE 3: Hostile Takeover ─────────────────────────────
+let stage3 = {};
+function initStage3() {
+  document.getElementById('actionBtn').textContent = '⚡';
+  stage3.rnaStrands = [];
+  stage3.progress = 0;
+  stage3.virusCount = 0;
+  stage3.targetCount = 8;
+  // Spawn RNA strands to collect
+  for (let i = 0; i < 12; i++) {
+    spawnRNA();
+  }
+  // Macrophage patrol
+  enemies.push({
+    x: W*0.8, y: H*0.2, vx:-1.2, vy:0.8,
+    r:28, type:'macrophage', timer:0
+  });
+  // Progress bar (drawn on canvas)
+  stage3.complete = false;
+  showFloat(playerType==='virus' ? "Collect RNA strands to build viruses!" : "Tap ACTION to divide! Fill the meter!");
+}
+function spawnRNA() {
+  stage3.rnaStrands.push({
+    x: 60 + Math.random()*(W-120),
+    y: H*0.15 + Math.random()*(H*0.65),
+    r: 12, angle: Math.random()*Math.PI*2,
+    speed: 0.3 + Math.random()*0.4,
+    collected: false
+  });
+}
+
+// ── STAGE 4: Immune Strikes Back ─────────────────────────
+let stage4 = {};
+function initStage4() {
+  document.getElementById('actionBtn').textContent = '🛡️';
+  stage4.viralLoad = 100;
+  stage4.infectedCells = [];
+  stage4.antibodies = [];
+  stage4.killerTCells = [];
+  stage4.helperActive = false;
+  stage4.helperTimer = 0;
+  stage4.waveTimer = 0;
+  stage4.memoryWave = false;
+  stage4.memoryFlash = 0;
+  // Spawn some infected cells
+  for (let i = 0; i < 4; i++) {
+    spawnInfectedCell();
+  }
+  // Spawn free viruses
+  for (let i = 0; i < 6; i++) {
+    spawnFreePathogen();
+  }
+  // Player is now the immune system - change player sprite
+  player.type = 'tcell';
+  player.x = W/2; player.y = H*0.7;
+  showFloat("YOU are the immune system now! Tap infected cells to destroy them!");
+}
+function spawnInfectedCell() {
+  stage4.infectedCells.push({
+    x: 40 + Math.random()*(W-80),
+    y: H*0.15 + Math.random()*(H*0.55),
+    r: 28 + Math.random()*10,
+    hp: 3, glowPhase: Math.random()*Math.PI*2,
+    burstTimer: 180 + Math.random()*120
+  });
+}
+function spawnFreePathogen() {
+  enemies.push({
+    x: Math.random()*W, y: H*0.1 + Math.random()*H*0.7,
+    vx:(Math.random()-0.5)*2.5, vy:(Math.random()-0.5)*2.5,
+    r: playerType==='virus'?8:10,
+    type:'freepathogen', hp:1, timer:0
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  GAME LOOP
+// ══════════════════════════════════════════════════════════
+let loopId = null;
+function stopGameLoop() {
+  if (loopId) { cancelAnimationFrame(loopId); loopId=null; }
+  gameActive = false;
+}
+
+function gameLoop(ts) {
+  if (!gameActive) return;
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+
+  ctx.clearRect(0,0,W,H);
+
+  if (stageState === 'playing') {
+    stageTimer -= dt;
+    document.getElementById('hudTimer').textContent = Math.max(0, Math.ceil(stageTimer));
+    if (stageTimer <= 0 && currentStage < 4) {
+      stageState = 'lost';
+      onStageLose();
+    }
+  }
+
+  updateParticles(dt);
+
+  if (currentStage === 1) updateDrawStage1(dt);
+  else if (currentStage === 2) updateDrawStage2(dt);
+  else if (currentStage === 3) updateDrawStage3(dt);
+  else if (currentStage === 4) updateDrawStage4(dt);
+
+  document.getElementById('hudScore').textContent = gameScore;
+  loopId = requestAnimationFrame(gameLoop);
+}
+
+// ── SHARED PLAYER MOVEMENT ─────────────────────────────────
+function movePlayer(dt, friction, maxSpeed, wallBounce) {
+  const ax = joy.dx * 80;
+  const ay = joy.dy * 80;
+  player.vx += ax * dt;
+  player.vy += ay * dt;
+  player.vx *= (1 - friction * dt);
+  player.vy *= (1 - friction * dt);
+  const spd = Math.hypot(player.vx, player.vy);
+  if (spd > maxSpeed) {
+    player.vx = player.vx/spd * maxSpeed;
+    player.vy = player.vy/spd * maxSpeed;
+  }
+  player.x += player.vx;
+  player.y += player.vy;
+  if (wallBounce) {
+    if (player.x < player.r) { player.x = player.r; player.vx = Math.abs(player.vx); }
+    if (player.x > W-player.r) { player.x = W-player.r; player.vx = -Math.abs(player.vx); }
+    if (player.y < player.r) { player.y = player.r; player.vy = Math.abs(player.vy); }
+    if (player.y > H-player.r) { player.y = H-player.r; player.vy = -Math.abs(player.vy); }
+  }
+}
+
+// ── DRAW PLAYER ────────────────────────────────────────────
+function drawPlayer() {
+  const x = player.x, y = player.y, r = player.r;
+  if (currentStage === 4) {
+    // T cell — immune side
+    ctx.save();
+    ctx.shadowBlur = 18; ctx.shadowColor = '#00cfff';
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = '#00cfff';
+    ctx.fill();
+    ctx.font = `${r}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('T', x, y);
+    ctx.restore();
+  } else if (playerType === 'virus') {
+    ctx.save();
+    ctx.shadowBlur = 16; ctx.shadowColor = '#00cfff';
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = '#1a6080';
+    ctx.fill();
+    // Spikes
+    ctx.strokeStyle = '#00cfff'; ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i/8)*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a)*r, y + Math.sin(a)*r);
+      ctx.lineTo(x + Math.cos(a)*(r+7), y + Math.sin(a)*(r+7));
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.shadowBlur = 16; ctx.shadowColor = '#39ff14';
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = '#1a5020';
+    ctx.fill();
+    // Bacteria flagella
+    ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x+r, y); ctx.bezierCurveTo(x+r+12,y-10,x+r+16,y+10,x+r+24,y);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  STAGE 1 UPDATE/DRAW
+// ══════════════════════════════════════════════════════════
+function updateDrawStage1(dt) {
+  // Background gradient — body exterior
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0, '#0a1520');
+  bg.addColorStop(0.5, '#0d1f10');
+  bg.addColorStop(1, '#0a1520');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  // Draw labels
+  ctx.fillStyle = 'rgba(100,160,255,0.3)';
+  ctx.font = '11px Exo 2'; ctx.textAlign = 'center';
+  ctx.fillText('EXTERNAL ENVIRONMENT', W/2, H*0.95);
+  ctx.fillText('BODY INTERIOR', W/2, H*0.05);
+
+  // Draw skin row with gap
+  const skinY = H*0.12;
+  ctx.fillStyle = '#6B3A1F';
+  for (let i = 0; i < Math.ceil(W/36); i++) {
+    const bx = i*36;
+    const inGap = bx+36 > stage1.gapX && bx < stage1.gapX + stage1.gapW;
+    if (!inGap) {
+      ctx.fillRect(bx, skinY, 34, 22);
+    }
+  }
+  // Gap — wound highlight
+  const glow = ctx.createRadialGradient(targetObj.x, skinY+11, 2, targetObj.x, skinY+11, 28);
+  glow.addColorStop(0,'rgba(255,80,80,0.7)');
+  glow.addColorStop(1,'rgba(255,80,80,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(stage1.gapX-10, skinY-10, stage1.gapW+20, 42);
+  ctx.fillStyle = '#ff4040';
+  ctx.font = '9px Exo 2'; ctx.textAlign='center';
+  ctx.fillText('WOUND', targetObj.x, skinY-4);
+
+  // Draw mucus blobs
+  stage1.mucus.forEach(m => {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI*2);
+    ctx.fillStyle = '#4a7a20';
+    ctx.fill();
+    ctx.font = '8px Exo 2'; ctx.fillStyle='#6aaa30';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('MUCUS', m.x, m.y);
+    ctx.restore();
+  });
+
+  // Draw cilia
+  const t = Date.now()/1000;
+  stage1.cilia.forEach(c => {
+    ctx.save();
+    ctx.strokeStyle = '#3a8a6a'; ctx.lineWidth = 2;
+    const tip = Math.sin(t*3 + c.phase) * c.amp;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y + 30);
+    ctx.quadraticCurveTo(c.x + tip, c.y, c.x + tip*0.3, c.y - 20);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Lysozyme blasts
+  stage1.lysoTimer -= dt;
+  if (stage1.lysoTimer <= 0) {
+    stage1.lysoTimer = 1.8 + Math.random();
+    stage1.lysozymes.push({
+      x: Math.random()*W, y: H*0.2 + Math.random()*H*0.2,
+      r: 0, maxR: 40, growing: true, alpha:0.7
+    });
+  }
+  stage1.lysozymes = stage1.lysozymes.filter(l => l.alpha > 0);
+  stage1.lysozymes.forEach(l => {
+    if (l.growing) { l.r += 60*dt; if (l.r >= l.maxR) l.growing=false; }
+    else { l.alpha -= 1.5*dt; }
+    ctx.save(); ctx.globalAlpha = l.alpha;
+    ctx.beginPath(); ctx.arc(l.x,l.y,l.r,0,Math.PI*2);
+    ctx.strokeStyle='#ffcc00'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='rgba(255,200,0,0.12)'; ctx.fill();
+    ctx.font='8px Exo 2'; ctx.fillStyle='#ffcc00';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('LYSOZYME', l.x, l.y);
+    ctx.restore();
+    // Collision
+    if (l.growing && stageState==='playing') {
+      const d = Math.hypot(player.x-l.x, player.y-l.y);
+      if (d < l.r + player.r - 4) { stageState='lost'; onStageLose(); }
+    }
+  });
+
+  // Move player
+  if (stageState==='playing') movePlayer(dt, 6, 1.8, true);
+
+  // Check mucus collision
+  stage1.mucus.forEach(m => {
+    const d = Math.hypot(player.x-m.x, player.y-m.y);
+    if (d < m.r + player.r - 4 && stageState==='playing') {
+      // Slow player
+      player.vx *= 0.3; player.vy *= 0.3;
+    }
+  });
+
+  // Check cilia sweep collision
+  stage1.cilia.forEach(c => {
+    const tipX = c.x + Math.sin(t*3 + c.phase)*c.amp*0.3;
+    const tipY = c.y - 20;
+    const d = Math.hypot(player.x-tipX, player.y-tipY);
+    if (d < 16 && stageState==='playing') {
+      player.vy = -150; player.vx = (player.x-tipX)*4;
+    }
+  });
+
+  drawPlayer();
+
+  // Check win — reached wound
+  if (stageState==='playing' && targetObj) {
+    const d = Math.hypot(player.x-targetObj.x, player.y-targetObj.y);
+    if (d < targetObj.r + player.r) {
+      stageState = 'won';
+      spawnParticleBurst(player.x, player.y, '#ff4040', 20);
+      setTimeout(() => onStageWin(), 600);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  STAGE 2 UPDATE/DRAW
+// ══════════════════════════════════════════════════════════
+function updateDrawStage2(dt) {
+  // Dark tissue background
+  const bg = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,H*0.7);
+  bg.addColorStop(0,'#0d1f2a'); bg.addColorStop(1,'#060d1a');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // Draw cells
+  stage2.cells.forEach(c => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    ctx.fillStyle=c.color; ctx.fill();
+    // Nucleus
+    ctx.beginPath(); ctx.arc(c.x+c.r*0.1,c.y-c.r*0.1,c.r*0.38,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,0.4)'; ctx.fill();
+    ctx.restore();
+  });
+
+  // Target cell pulse
+  targetObj.pulse = (targetObj.pulse||0) + dt*3;
+  const pGlow = 0.5 + 0.5*Math.sin(targetObj.pulse);
+  ctx.save();
+  ctx.shadowBlur = 20 + pGlow*20; ctx.shadowColor='#39ff14';
+  ctx.beginPath(); ctx.arc(targetObj.x,targetObj.y,targetObj.r,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(57,255,20,${0.4+pGlow*0.4})`; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle='rgba(57,255,20,0.07)'; ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='#39ff14'; ctx.font='9px Exo 2';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('TARGET', targetObj.x, targetObj.y);
+
+  // Update neutrophils
+  enemies.forEach(e => {
+    if (e.type!=='neutrophil') return;
+    // Chase player loosely
+    const dx = player.x-e.x, dy = player.y-e.y;
+    const dist = Math.hypot(dx,dy);
+    if (dist < 180) {
+      e.vx += (dx/dist)*1.5*dt*60*0.02;
+      e.vy += (dy/dist)*1.5*dt*60*0.02;
+    }
+    e.vx += (Math.random()-0.5)*0.4;
+    e.vy += (Math.random()-0.5)*0.4;
+    const spd = Math.hypot(e.vx,e.vy);
+    if (spd>2.5){e.vx=e.vx/spd*2.5;e.vy=e.vy/spd*2.5;}
+    e.x+=e.vx; e.y+=e.vy;
+    if(e.x<e.r){e.x=e.r;e.vx*=-1;}
+    if(e.x>W-e.r){e.x=W-e.r;e.vx*=-1;}
+    if(e.y<e.r){e.y=e.r;e.vy*=-1;}
+    if(e.y>H-80-e.r){e.y=H-80-e.r;e.vy*=-1;}
+    // Draw
+    ctx.save();
+    ctx.shadowBlur=12; ctx.shadowColor='rgba(255,255,255,0.5)';
+    ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+    ctx.fillStyle='#ddeeff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(e.x+4,e.y-4,e.r*0.4,0,Math.PI*2);
+    ctx.fillStyle='rgba(100,140,200,0.6)'; ctx.fill();
+    ctx.font='7px Exo 2'; ctx.fillStyle='#334455';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('WBC', e.x, e.y+10);
+    ctx.restore();
+    // Collision
+    if (stageState==='playing' && Math.hypot(player.x-e.x,player.y-e.y) < e.r+player.r-2) {
+      stageState='lost'; onStageLose();
+    }
+  });
+
+  if (stageState==='playing') movePlayer(dt, 5, 3.5, true);
+  drawPlayer();
+
+  // Reach target cell
+  if (stageState==='playing' && Math.hypot(player.x-targetObj.x,player.y-targetObj.y) < targetObj.r+player.r-10) {
+    if (!stage2.lockGame) {
+      stage2.lockGame = true;
+      showFloat(playerType==='virus' ? "Match the receptor lock! TAP the action button!" : "Burrowing into cell...");
+      stageState='minigame';
+      if (playerType==='virus') startLockMinigame();
+      else { setTimeout(()=>{ stageState='won'; onStageWin(); }, 1800); }
+    }
+  }
+
+  // Lock minigame draw
+  if (stage2.lockGame && playerType==='virus') {
+    drawLockMinigame();
+  }
+}
+
+// Mini lock game
+let lockKeys = [], lockLocks = [], lockMatched = 0;
+function startLockMinigame() {
+  lockMatched = 0; lockKeys = []; lockLocks = [];
+  const shapes = ['▲','■','●'];
+  for (let i = 0; i < 3; i++) {
+    lockLocks.push({ x: W/4 + i*(W/4), y: H*0.45, shape: shapes[i], matched:false });
+    lockKeys.push({ x: W/4 + i*(W/4), y: H*0.75, shape: shapes[i], dragging:false, matched:false });
+  }
+}
+
+function drawLockMinigame() {
+  ctx.save();
+  ctx.fillStyle='rgba(6,13,26,0.82)'; ctx.fillRect(0,H*0.32,W,H*0.55);
+  ctx.font='bold 13px Exo 2'; ctx.fillStyle='#00cfff';
+  ctx.textAlign='center'; ctx.fillText('MATCH SPIKE TO RECEPTOR', W/2, H*0.38);
+  lockLocks.forEach((l,i)=>{
+    ctx.save();
+    ctx.font='28px serif';
+    ctx.fillStyle = l.matched ? '#39ff14' : '#00cfff';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(l.shape, l.x, l.y);
+    ctx.restore();
+  });
+  lockKeys.forEach((k,i)=>{
+    if (k.matched) return;
+    ctx.save();
+    ctx.font='28px serif';
+    ctx.fillStyle='#ff8c00';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(k.shape, k.x, k.y);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════════════════
+//  STAGE 3 UPDATE/DRAW
+// ══════════════════════════════════════════════════════════
+function updateDrawStage3(dt) {
+  // Interior cell view
+  const bg = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,H*0.6);
+  bg.addColorStop(0,'#0a1a30'); bg.addColorStop(1,'#030810');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // Cell wall border
+  ctx.save();
+  ctx.beginPath(); ctx.arc(W/2,H/2,H*0.46,0,Math.PI*2);
+  ctx.strokeStyle='rgba(57,150,40,0.4)'; ctx.lineWidth=8; ctx.stroke();
+  ctx.restore();
+
+  // Nucleus
+  ctx.save();
+  ctx.beginPath(); ctx.arc(W/2,H/2,55,0,Math.PI*2);
+  ctx.fillStyle='rgba(50,20,80,0.7)'; ctx.fill();
+  ctx.strokeStyle='#8040cc'; ctx.lineWidth=2; ctx.stroke();
+  ctx.font='10px Exo 2'; ctx.fillStyle='#8040cc';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('NUCLEUS', W/2, H/2);
+  ctx.restore();
+
+  // Progress bar
+  const barW = W*0.7, barH = 14;
+  const barX = (W-barW)/2, barY = H*0.08;
+  ctx.fillStyle='#0a1a30';
+  ctx.fillRect(barX,barY,barW,barH);
+  ctx.fillStyle = stage3.progress > 0.7 ? '#ff4040' : '#39ff14';
+  ctx.fillRect(barX,barY,barW*stage3.progress,barH);
+  ctx.strokeStyle='#1a3a55'; ctx.lineWidth=1; ctx.strokeRect(barX,barY,barW,barH);
+  ctx.font='9px Orbitron'; ctx.fillStyle='#fff';
+  ctx.textAlign='center';
+  ctx.fillText(`REPLICATION ${Math.round(stage3.progress*100)}%`, W/2, barY+barH+11);
+
+  // RNA strands
+  stage3.rnaStrands.forEach(r => {
+    if (r.collected) return;
+    r.angle += r.speed * dt;
+    ctx.save();
+    const grd = ctx.createRadialGradient(r.x,r.y,0,r.x,r.y,r.r*2);
+    grd.addColorStop(0,'rgba(255,140,0,0.9)'); grd.addColorStop(1,'rgba(255,140,0,0)');
+    ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+    ctx.fillStyle=grd; ctx.fill();
+    ctx.font='9px Exo 2'; ctx.fillStyle='#ff8c00';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('RNA', r.x, r.y);
+    ctx.restore();
+    // Collect on proximity
+    if (Math.hypot(player.x-r.x, player.y-r.y) < r.r+player.r+4 && stageState==='playing') {
+      r.collected = true;
+      stage3.progress = Math.min(1, stage3.progress + 1/stage3.targetCount);
+      gameScore += 10;
+      spawnParticleBurst(r.x, r.y, '#ff8c00', 6);
+    }
+  });
+
+  // Macrophage inside cell (immune response beginning)
+  enemies.forEach(e => {
+    if (e.type!=='macrophage') return;
+    e.x+=e.vx; e.y+=e.vy;
+    if(e.x<e.r+10||e.x>W-e.r-10) e.vx*=-1;
+    if(e.y<H*0.15||e.y>H*0.75) e.vy*=-1;
+    ctx.save();
+    ctx.shadowBlur=16; ctx.shadowColor='rgba(255,60,60,0.5)';
+    ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+    ctx.fillStyle='#5a1a1a'; ctx.fill();
+    ctx.font='8px Exo 2'; ctx.fillStyle='#ff8080';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('MAC', e.x, e.y);
+    ctx.restore();
+    if (stageState==='playing' && Math.hypot(player.x-e.x,player.y-e.y)<e.r+player.r) {
+      stageState='lost'; onStageLose();
+    }
+  });
+
+  if (stageState==='playing') movePlayer(dt,5,3.5,true);
+  drawPlayer();
+
+  // Win condition
+  if (stage3.progress >= 1 && stageState==='playing') {
+    stageState='won';
+    spawnParticleBurst(W/2,H/2,'#ff8c00',30);
+    // MHC flash
+    showFloat('MHC proteins displayed! The immune system is alerted!');
+    setTimeout(()=> onStageWin(), 1200);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  STAGE 4 UPDATE/DRAW
+// ══════════════════════════════════════════════════════════
+function updateDrawStage4(dt) {
+  // Tissue background
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#060d1a'); bg.addColorStop(1,'#0a1a20');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  stage4.waveTimer += dt;
+  if (stage4.waveTimer > 8 && !stage4.memoryWave) {
+    stage4.waveTimer = 0;
+    if (stage4.infectedCells.length < 6) spawnInfectedCell();
+    if (enemies.filter(e=>e.type==='freepathogen').length < 8) spawnFreePathogen();
+  }
+
+  // Viral load bar
+  const vBarW = W*0.65, vBarH = 12;
+  const vBarX = (W-vBarW)/2, vBarY = H*0.065;
+  ctx.fillStyle='#0a1a30'; ctx.fillRect(vBarX,vBarY,vBarW,vBarH);
+  ctx.fillStyle = stage4.viralLoad > 60 ? '#ff3060' : stage4.viralLoad > 30 ? '#ff8c00' : '#39ff14';
+  ctx.fillRect(vBarX,vBarY,vBarW*(stage4.viralLoad/100),vBarH);
+  ctx.strokeStyle='#1a3a55'; ctx.lineWidth=1; ctx.strokeRect(vBarX,vBarY,vBarW,vBarH);
+  ctx.font='8px Orbitron'; ctx.fillStyle='#fff'; ctx.textAlign='center';
+  ctx.fillText(`VIRAL LOAD ${Math.round(stage4.viralLoad)}%`, W/2, vBarY+vBarH+10);
+
+  // Memory wave
+  if (stage4.memoryWave) {
+    stage4.memoryFlash += dt*5;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.6 - stage4.memoryFlash*0.1);
+    ctx.fillStyle='rgba(0,207,255,0.25)'; ctx.fillRect(0,0,W,H);
+    ctx.restore();
+    if (stage4.memoryFlash > 3) {
+      stage4.viralLoad = 0;
+      stageState='won';
+      setTimeout(()=>onStageWin(), 600);
+    }
+  }
+
+  // Helper T boost
+  if (stage4.helperActive) {
+    stage4.helperTimer -= dt;
+    if (stage4.helperTimer<=0) stage4.helperActive=false;
+    ctx.save();
+    ctx.globalAlpha=0.12;
+    ctx.fillStyle='#00cfff'; ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
+
+  // Infected cells
+  stage4.infectedCells = stage4.infectedCells.filter(c => c.hp > 0);
+  stage4.infectedCells.forEach(c => {
+    c.glowPhase += dt*3;
+    c.burstTimer -= dt*60;
+    const g = 0.5+0.5*Math.sin(c.glowPhase);
+    ctx.save();
+    ctx.shadowBlur=16+g*12; ctx.shadowColor='rgba(255,48,96,0.7)';
+    ctx.beginPath(); ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    ctx.fillStyle='#3a0a15'; ctx.fill();
+    ctx.strokeStyle=`rgba(255,48,96,${0.5+g*0.5})`; ctx.lineWidth=2; ctx.stroke();
+    ctx.font='8px Exo 2'; ctx.fillStyle='#ff3060';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('INFECTED', c.x, c.y);
+    // HP pips
+    for (let i=0;i<c.hp;i++){
+      ctx.beginPath(); ctx.arc(c.x-8+i*8, c.y+c.r+8, 4, 0, Math.PI*2);
+      ctx.fillStyle='#ff3060'; ctx.fill();
+    }
+    ctx.restore();
+    if (c.burstTimer<=0) {
+      stage4.viralLoad = Math.min(100, stage4.viralLoad+8);
+      spawnFreePathogen();
+      c.hp = 0;
+    }
+  });
+
+  // Free pathogens
+  enemies = enemies.filter(e=>e.type!=='freepathogen' || e.hp>0);
+  enemies.forEach(e => {
+    if (e.type!=='freepathogen') return;
+    e.x+=e.vx; e.y+=e.vy;
+    if(e.x<e.r){e.x=e.r;e.vx*=-1;}if(e.x>W-e.r){e.x=W-e.r;e.vx*=-1;}
+    if(e.y<e.r){e.y=e.r;e.vy*=-1;}if(e.y>H-80-e.r){e.y=H-80-e.r;e.vy*=-1;}
+    ctx.save();
+    if (playerType==='virus'){
+      ctx.shadowBlur=10; ctx.shadowColor='#8080ff';
+      ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+      ctx.fillStyle='#1a1a5a'; ctx.fill();
+      ctx.strokeStyle='#6060ff'; ctx.lineWidth=1.5; ctx.stroke();
+    } else {
+      ctx.shadowBlur=10; ctx.shadowColor='#40ff80';
+      ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+      ctx.fillStyle='#0a3a15'; ctx.fill();
+      ctx.strokeStyle='#40ff80'; ctx.lineWidth=1.5; ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // Antibodies (player fires)
+  stage4.antibodies = stage4.antibodies.filter(a => {
+    a.x += a.vx; a.y += a.vy; a.life -= 1;
+    if (a.life<=0) return false;
+    ctx.save(); ctx.globalAlpha=0.8;
+    ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('Y', a.x, a.y);
+    ctx.restore();
+    // Hit free pathogens
+    for (let i=enemies.length-1;i>=0;i--){
+      const e=enemies[i];
+      if(e.type!=='freepathogen') continue;
+      if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+6){
+        e.hp--; spawnParticleBurst(e.x,e.y,'#00cfff',5);
+        stage4.viralLoad=Math.max(0,stage4.viralLoad-3);
+        return false;
+      }
+    }
+    return true;
+  });
+
+  if (stageState==='playing') movePlayer(dt,5,4.0,true);
+  drawPlayer();
+
+  // Tap infected cells — detect via canvas touch (mapped in touchHandler)
+  // Win
+  if (stage4.viralLoad<=0 && stageState==='playing'){
+    stageState='won';
+    if (currentStage===4) {
+      setTimeout(()=>onStageWin(),600);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  PARTICLES
+// ══════════════════════════════════════════════════════════
+function updateParticles(dt) {
+  particles = particles.filter(p=>p.life>0);
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life-=dt*60;
+    ctx.save(); ctx.globalAlpha=Math.max(0,p.life/p.maxLife);
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.color; ctx.fill(); ctx.restore();
+  });
+}
+function spawnParticleBurst(x,y,color,n) {
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=2+Math.random()*5;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,r:2+Math.random()*3,color,life:40,maxLife:40});
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  STAGE WIN / LOSE
+// ══════════════════════════════════════════════════════════
+function onStageWin() {
+  stageState='idle';
+  stageTimers[currentStage-1] = STAGES[currentStage-1].quiz.length > 0 ?
+    Math.max(0, STAGES[currentStage-1].num*40 - Math.ceil(stageTimer)) : 0;
+  gameScore += Math.max(0, Math.ceil(stageTimer)) * 2;
+  document.getElementById('joystick-zone').classList.add('hidden');
+  document.getElementById('actionBtn').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
+
+  if (currentStage < 4) {
+    currentStage++;
+    beginStage(currentStage);
+  } else {
+    // GAME COMPLETE
+    stopGameLoop();
+    showWinScreen();
+  }
+}
+
+function onStageLose() {
+  stageState='idle';
+  document.getElementById('joystick-zone').classList.add('hidden');
+  document.getElementById('actionBtn').classList.add('hidden');
+  showFloat('Caught! Try again...');
+  setTimeout(()=>{
+    showScreen(null);
+    // Restart the stage gameplay
+    launchStageGame(currentStage);
+  }, 1600);
+}
+
+function showWinScreen() {
+  const totalQ = quizScores.reduce((a,b)=>a+b,0);
+  const maxQ = STAGES.length * 4;
+  document.getElementById('winStats').innerHTML = `
+    <div class="win-stat-row"><span>Pathogen Type</span><span class="win-stat-val">${playerType.toUpperCase()}</span></div>
+    <div class="win-stat-row"><span>Quiz Score</span><span class="win-stat-val">${totalQ}/${maxQ}</span></div>
+    <div class="win-stat-row"><span>Total Score</span><span class="win-stat-val">${gameScore}</span></div>
+    <div class="win-stat-row"><span>Stages Cleared</span><span class="win-stat-val">4/4</span></div>
+  `;
+  showScreen('win');
+  stopGameLoop();
+}
+
+// ══════════════════════════════════════════════════════════
+//  TOUCH / INPUT
+// ══════════════════════════════════════════════════════════
+function setupJoystick() {
+  canvas.addEventListener('touchstart', onTouchStart, {passive:false});
+  canvas.addEventListener('touchmove',  onTouchMove,  {passive:false});
+  canvas.addEventListener('touchend',   onTouchEnd,   {passive:false});
+  const ab = document.getElementById('actionBtn');
+  ab.removeEventListener('touchstart', onActionBtnTouch);
+  ab.addEventListener('touchstart', onActionBtnTouch);
+}
+function onActionBtnTouch(e) { e.stopPropagation(); onActionBtn(); }
+
+const joyZone = document.getElementById('joystick-zone');
+
+function onTouchStart(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const jRect = joyZone.getBoundingClientRect();
+    const jCX = jRect.left + jRect.width/2;
+    const jCY = jRect.top + jRect.height/2;
+    const dist = Math.hypot(t.clientX-jCX, t.clientY-jCY);
+    if (dist < 80 && !joy.active) {
+      joy.active=true; joy.id=t.identifier;
+      joy.sx=t.clientX; joy.sy=t.clientY;
+    } else {
+      // Tap on canvas — stage-specific
+      handleCanvasTap(t.clientX, t.clientY);
+    }
+  }
+}
+function onTouchMove(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier===joy.id && joy.active) {
+      const dx = t.clientX-joy.sx, dy = t.clientY-joy.sy;
+      const d = Math.hypot(dx,dy), maxD=48;
+      joy.dx = dx/Math.max(d,1) * Math.min(d,maxD)/maxD;
+      joy.dy = dy/Math.max(d,1) * Math.min(d,maxD)/maxD;
+      const inner = document.getElementById('joy-inner');
+      inner.style.transform=`translate(${joy.dx*maxD}px,${joy.dy*maxD}px)`;
+    }
+  }
+}
+function onTouchEnd(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier===joy.id) {
+      joy.active=false; joy.id=null; joy.dx=0; joy.dy=0;
+      document.getElementById('joy-inner').style.transform='';
+    }
+  }
+}
+
+function handleCanvasTap(cx, cy) {
+  if (currentStage===2 && stageState==='minigame' && playerType==='virus') {
+    // Lock matching
+    lockKeys.forEach((k,i)=>{
+      if (k.matched) return;
+      if (Math.hypot(cx-k.x, cy-k.y)<28) {
+        const lock = lockLocks[i];
+        if (!lock.matched && k.shape===lock.shape) {
+          k.matched=true; lock.matched=true; lockMatched++;
+          spawnParticleBurst(lock.x,lock.y,'#39ff14',8);
+          if (lockMatched>=3) { setTimeout(()=>{ stageState='won'; onStageWin(); },500); }
+        }
+      }
+    });
+  }
+  if (currentStage===4 && stageState==='playing') {
+    // Tap infected cells
+    stage4.infectedCells.forEach(c => {
+      if (Math.hypot(cx-c.x, cy-c.y) < c.r+10) {
+        c.hp--; spawnParticleBurst(c.x,c.y,'#ff3060',8);
+        stage4.viralLoad = Math.max(0, stage4.viralLoad - 6);
+        gameScore+=15;
+        if (c.hp<=0) spawnParticleBurst(c.x,c.y,'#39ff14',16);
+      }
+    });
+    // Tap free pathogens
+    enemies.forEach(e=>{
+      if(e.type!=='freepathogen') return;
+      if(Math.hypot(cx-e.x,cy-e.y)<e.r+14){
+        e.hp--; spawnParticleBurst(e.x,e.y,'#00cfff',5);
+        stage4.viralLoad=Math.max(0,stage4.viralLoad-2);
+        gameScore+=5;
+      }
+    });
+  }
+}
+
+function onActionBtn() {
+  if (currentStage===4 && stageState==='playing') {
+    // Helper T cell boost
+    stage4.helperActive=true; stage4.helperTimer=5;
+    showFloat('Helper T Cell activated! Double power for 5s!');
+    // Fire antibody in random directions
+    for(let i=0;i<6;i++){
+      const a=i/6*Math.PI*2;
+      stage4.antibodies.push({
+        x:player.x, y:player.y,
+        vx:Math.cos(a)*5, vy:Math.sin(a)*5,
+        life:60
+      });
+    }
+    gameScore+=5;
+    // Trigger memory wave if viral load < 20
+    if(stage4.viralLoad<20 && !stage4.memoryWave){
+      stage4.memoryWave=true;
+      showFloat('MEMORY CELLS ACTIVATED! Rapid clearance!');
+    }
+  }
+  if (currentStage===3 && stageState==='playing') {
+    // Bacteria divide on button
+    if (playerType==='bacteria') {
+      stage3.progress=Math.min(1,stage3.progress+0.12);
+      gameScore+=10;
+      spawnParticleBurst(player.x,player.y,'#39ff14',8);
+    }
+  }
+}
+
+// ── FLOAT MESSAGE ─────────────────────────────────────────
+let floatTimeout = null;
+function showFloat(msg) {
+  const el=document.getElementById('floatMsg');
+  el.textContent=msg; el.classList.remove('hidden');
+  if(floatTimeout) clearTimeout(floatTimeout);
+  floatTimeout=setTimeout(()=>el.classList.add('hidden'),3000);
+}
+
+// ── MOUSE SUPPORT (desktop testing) ───────────────────────
+canvas.addEventListener('mousedown', e=>{
+  handleCanvasTap(e.clientX, e.clientY);
+  joy.active=true; joy.id='mouse'; joy.sx=e.clientX; joy.sy=e.clientY;
+});
+canvas.addEventListener('mousemove', e=>{
+  if(joy.active && joy.id==='mouse'){
+    const dx=e.clientX-joy.sx, dy=e.clientY-joy.sy;
+    const d=Math.hypot(dx,dy),maxD=60;
+    joy.dx=dx/Math.max(d,1)*Math.min(d,maxD)/maxD;
+    joy.dy=dy/Math.max(d,1)*Math.min(d,maxD)/maxD;
+  }
+});
+canvas.addEventListener('mouseup', ()=>{ joy.active=false; joy.dx=joy.dy=0; });
+document.getElementById('actionBtn').addEventListener('click', onActionBtn);
+
+// ── BACKGROUND ANIMATION (idle) ───────────────────────────
+function idleLoop() {
+  if(gameActive) return;
+  requestAnimationFrame(idleLoop);
+}
+requestAnimationFrame(idleLoop);
+</script>
+
+</body>
+</html>
